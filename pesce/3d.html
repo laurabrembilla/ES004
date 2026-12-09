@@ -1,0 +1,905 @@
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4eee5">
+  <meta name="description" content="Ritratto 3D interattivo di Gino, il pesce rosso.">
+  <title>Gino il curioso — Un piccolo ritratto acquatico</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-paper: #f4eee5;
+      --color-ink: #342c27;
+      --color-muted: #897b70;
+      --color-orange: #c83a2d;
+      --color-pop: #c83a2d;
+      --color-water: #78c9c7;
+      --font-sans: "Segoe UI", Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+    }
+
+    @layer base {
+      * { box-sizing: border-box; }
+      html { min-width: 320px; scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        background:
+          radial-gradient(ellipse at 52% 24%, rgb(255 255 255 / 74%), transparent 54%),
+          var(--color-paper);
+      }
+    }
+
+    @layer components {
+      .eyebrow::before,
+      .hint::before {
+        content: "";
+        border-radius: 9999px;
+        background: var(--color-orange);
+      }
+
+      .eyebrow::before {
+        width: 8px;
+        height: 8px;
+        box-shadow: 0 0 0 5px rgb(189 104 56 / 12%);
+      }
+
+      .hint::before {
+        width: 7px;
+        height: 7px;
+        box-shadow: 0 0 0 4px rgb(189 104 56 / 13%);
+      }
+
+      .profile-index::before {
+        content: "";
+        width: 34px;
+        height: 1px;
+        background: var(--color-orange);
+      }
+
+      .portrait {
+        background:
+          radial-gradient(circle at 76% 18%, rgb(200 58 45 / 13%) 0 7%, transparent 7.5%),
+          radial-gradient(circle at 15% 82%, rgb(120 201 199 / 21%) 0 13%, transparent 13.5%),
+          linear-gradient(145deg, #fffaf0 0%, #eee4d2 100%);
+      }
+
+      .portrait::before,
+      .portrait::after {
+        position: absolute;
+        z-index: -1;
+        top: 50%;
+        left: 50%;
+        width: min(76%, 470px);
+        aspect-ratio: 1;
+        border: 1px solid rgb(138 89 64 / 11%);
+        border-radius: 50%;
+        content: "";
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+      }
+
+      .portrait::after {
+        width: min(95%, 590px);
+        border-color: rgb(138 89 64 / 7%);
+      }
+
+      .scene canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .brand-tag {
+        background: var(--color-pop);
+        color: #fff;
+        box-shadow: 5px 5px 0 rgb(52 44 39 / 92%);
+        font-family: "Arial Black", Impact, sans-serif;
+        letter-spacing: -0.04em;
+        transform: rotate(-2deg);
+      }
+
+      .display-title {
+        font-family: Impact, "Arial Black", "Segoe UI", sans-serif;
+        text-transform: uppercase;
+      }
+
+      .red-slash {
+        position: relative;
+      }
+
+      .red-slash::after {
+        position: absolute;
+        right: -0.18em;
+        bottom: 0.02em;
+        width: 0.42em;
+        height: 0.09em;
+        background: var(--color-pop);
+        content: "";
+        transform: rotate(-8deg);
+        box-shadow: 0.22em 0.13em 0 var(--color-water);
+      }
+
+      .ticker {
+        overflow: hidden;
+        border-block: 1px solid rgb(52 44 39 / 14%);
+        white-space: nowrap;
+      }
+
+      .ticker-track {
+        display: inline-flex;
+        width: max-content;
+        animation: ticker 18s linear infinite;
+      }
+
+      .ticker-track span {
+        padding-right: 2.4rem;
+      }
+
+      .bubble-dot {
+        position: absolute;
+        z-index: 0;
+        width: 22px;
+        aspect-ratio: 1;
+        border: 2px solid rgb(120 201 199 / 50%);
+        border-radius: 50%;
+        pointer-events: none;
+        animation: float 5s ease-in-out infinite;
+      }
+
+      .bubble-dot.two {
+        right: 7%;
+        bottom: 18%;
+        width: 36px;
+        animation-delay: -2.1s;
+      }
+
+      .bubble-dot.one {
+        left: 5%;
+        top: 16%;
+        animation-delay: -0.8s;
+      }
+
+      .portrait-frame {
+        --scroll-tilt: 1deg;
+        transform: rotate(var(--scroll-tilt));
+        transition: transform 600ms cubic-bezier(.2,.8,.2,1), box-shadow 600ms ease;
+      }
+
+      .portrait-frame:hover {
+        transform: rotate(0deg) translateY(-5px);
+        box-shadow: 16px 18px 0 rgb(52 44 39 / 9%), 0 24px 70px rgb(82 59 38 / 8%);
+      }
+
+      .detail-card {
+        transition: transform 240ms ease, background 240ms ease, color 240ms ease;
+      }
+
+      .detail-card:hover {
+        z-index: 2;
+        background: var(--color-pop);
+        color: #fff;
+        transform: rotate(-1deg) translateY(-4px);
+      }
+
+      .detail-card:hover span {
+        color: #f8d9cf;
+      }
+
+      .reveal {
+        animation: reveal 900ms cubic-bezier(.2,.7,.2,1) both;
+      }
+
+      .reveal-delay {
+        animation-delay: 140ms;
+      }
+
+      .chapter {
+        position: relative;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(38px);
+        transition: opacity 700ms ease, transform 700ms cubic-bezier(.2,.7,.2,1);
+      }
+
+      .chapter.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .chapter-red {
+        background: var(--color-pop);
+        color: #fff;
+      }
+
+      .chapter-red::before {
+        position: absolute;
+        left: 12%;
+        bottom: -34%;
+        width: 360px;
+        aspect-ratio: 1;
+        border: 38px solid rgb(255 255 255 / 9%);
+        border-radius: 50%;
+        content: "";
+      }
+
+      .giant-number {
+        position: absolute;
+        right: -0.03em;
+        bottom: -0.18em;
+        color: rgb(255 255 255 / 9%);
+        font-family: Impact, "Arial Black", sans-serif;
+        font-size: clamp(11rem, 24vw, 20rem);
+        line-height: 1;
+        pointer-events: none;
+      }
+
+      .story-card {
+        border: 2px solid var(--color-ink);
+        background: rgb(244 238 229 / 94%);
+        box-shadow: 10px 10px 0 var(--color-ink);
+        transform: rotate(-2deg);
+        transition: transform 500ms cubic-bezier(.2,.8,.2,1);
+      }
+
+      .story-card:hover {
+        transform: rotate(0) translateY(-7px);
+      }
+
+      .bento-card {
+        border: 1px solid rgb(52 44 39 / 16%);
+        background: rgb(255 255 255 / 22%);
+        transition: transform 260ms ease, background 260ms ease;
+      }
+
+      .bento-card:hover {
+        background: #fffaf0;
+        transform: translateY(-6px) rotate(-1deg);
+      }
+
+      .memory-grid {
+        background:
+          linear-gradient(135deg, rgb(255 255 255 / 38%), transparent 48%),
+          #eadcc8;
+      }
+
+      .memory-grid::after {
+        position: absolute;
+        right: 8%;
+        bottom: -100px;
+        width: 260px;
+        aspect-ratio: 1;
+        border: 1px solid rgb(52 44 39 / 16%);
+        border-radius: 50%;
+        content: "";
+        box-shadow: 0 0 0 22px rgb(255 255 255 / 12%), 0 0 0 44px rgb(52 44 39 / 4%);
+      }
+
+      .memory-card {
+        border: 1px solid rgb(52 44 39 / 14%);
+        background: rgb(255 250 240 / 78%);
+        backdrop-filter: blur(8px);
+      }
+
+      .farewell-section {
+        background:
+          radial-gradient(circle at 78% 18%, rgb(120 201 199 / 18%) 0 9%, transparent 9.5%),
+          linear-gradient(145deg, #342c27 0%, #51443a 100%);
+        color: #fffaf0;
+      }
+
+      .farewell-section::after {
+        position: absolute;
+        left: -60px;
+        bottom: -180px;
+        width: 360px;
+        aspect-ratio: 1;
+        border: 2px solid rgb(255 250 240 / 8%);
+        border-radius: 50%;
+        content: "";
+      }
+
+      .minimal-page {
+        position: relative;
+        min-height: clamp(420px, 70vh, 620px);
+        border: 1.5px solid rgb(52 44 39 / 18%);
+        border-radius: 18px;
+        background: rgb(255 255 255 / 72%);
+        box-shadow: 0 10px 30px rgb(52 44 39 / 4%);
+        overflow: hidden;
+      }
+
+      .minimal-page::before,
+      .minimal-page::after {
+        position: absolute;
+        content: "";
+        pointer-events: none;
+      }
+
+      .minimal-page::before {
+        inset: 18px;
+        border: 1.5px solid transparent;
+        border-radius: 3px;
+      }
+
+      .hand-title {
+        font-family: "Comic Sans MS", "Segoe Print", "Bradley Hand", cursive;
+        font-weight: 700;
+        letter-spacing: -0.055em;
+      }
+
+      .sketch {
+        position: absolute;
+        width: 120px;
+        height: 88px;
+        border: 3px solid #e34436;
+        border-radius: 44% 56% 48% 52%;
+        transform: rotate(-2deg);
+      }
+
+      .sketch::before,
+      .sketch::after {
+        position: absolute;
+        content: "";
+        border-radius: 50%;
+      }
+
+      .sketch::before {
+        left: -8px;
+        right: -8px;
+        top: -5px;
+        height: 96%;
+        border: 2px solid rgb(227 68 54 / 72%);
+        transform: rotate(4deg);
+      }
+
+      .sketch::after {
+        right: -13px;
+        bottom: -15px;
+        width: 42px;
+        height: 42px;
+        border-right: 3px solid #342c27;
+        border-bottom: 3px solid #342c27;
+        transform: rotate(-24deg);
+      }
+
+      .red-underline {
+        background:
+          linear-gradient(#e34436, #e34436) 0 88% / 92% 5px no-repeat;
+      }
+
+      .minimal-card {
+        border: 1px solid rgb(52 44 39 / 12%);
+        border-radius: 14px;
+        background: rgb(255 255 255 / 58%);
+      }
+
+      .slide-number {
+        display: grid;
+        width: 34px;
+        aspect-ratio: 1;
+        place-items: center;
+        border: 1.5px solid #e34436;
+        border-radius: 50%;
+        color: #342c27;
+        font-family: "Comic Sans MS", "Segoe Print", cursive;
+      }
+
+      @keyframes ticker {
+        to { transform: translateX(-50%); }
+      }
+
+      @keyframes float {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-18px) scale(1.08); }
+      }
+
+      @keyframes reveal {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ticker-track,
+        .bubble-dot,
+        .reveal,
+        .reveal-delay {
+          animation: none;
+        }
+
+        .portrait-frame,
+        .detail-card {
+          transition: none;
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="grid min-h-screen w-full place-items-center px-[18px] py-[18px]">
+      <div class="portrait portrait-frame relative h-[min(84vh,780px)] w-full max-w-[680px] overflow-hidden rounded-[4px] border-2 border-ink/80" role="img" aria-label="Ritratto interattivo in 3D di Gino, il pesce rosso">
+        <div class="sketch right-[9%] top-[8%] h-[82%] w-[82%]" aria-hidden="true"></div>
+        <div class="scene absolute z-[2] inset-0" id="scene" aria-hidden="true"></div>
+        <p class="absolute z-[3] top-1/2 left-1/2 m-0 -translate-x-1/2 -translate-y-1/2 text-[0.9rem] text-muted" id="status" role="status">Caricamento della scena 3D…</p>
+      </div>
+
+  </main>
+
+  <script type="module">
+    const status = document.querySelector("#status");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    try {
+      const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js");
+      const sceneElement = document.querySelector("#scene");
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      camera.position.set(2.3, 0.18, 7.3);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(sceneElement.clientWidth, sceneElement.clientHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      sceneElement.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xfff0d9, 0x855536, 2.2));
+
+      const keyLight = new THREE.DirectionalLight(0xffe6bf, 3.2);
+      keyLight.position.set(-3.5, 4.5, 6);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffc777, 1.7);
+      fillLight.position.set(4, 1, 3);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffe0a2, 2.4);
+      rimLight.position.set(0, 3, -4);
+      scene.add(rimLight);
+
+      const fish = new THREE.Group();
+      fish.position.y = -0.02;
+      scene.add(fish);
+
+      const materials = {
+        body: new THREE.MeshPhysicalMaterial({ color: 0xb92f39, roughness: 0.48, clearcoat: 0.18, clearcoatRoughness: 0.38 }),
+        head: new THREE.MeshPhysicalMaterial({ color: 0xb72f3c, roughness: 0.42, clearcoat: 0.22, clearcoatRoughness: 0.35 }),
+        belly: new THREE.MeshPhysicalMaterial({ color: 0xcd6a66, roughness: 0.52, clearcoat: 0.12 }),
+        fin: new THREE.MeshPhysicalMaterial({ color: 0x8f2631, roughness: 0.5, clearcoat: 0.12, side: THREE.DoubleSide }),
+        finLight: new THREE.MeshPhysicalMaterial({ color: 0xb7454a, roughness: 0.48, clearcoat: 0.12 }),
+        gill: new THREE.MeshStandardMaterial({ color: 0x7f2027, roughness: 0.58 }),
+        eyeRim: new THREE.MeshStandardMaterial({ color: 0xd27a48, roughness: 0.38 }),
+        eye: new THREE.MeshPhysicalMaterial({
+          color: 0xfff4dc,
+          emissive: 0xffd79a,
+          emissiveIntensity: 0.18,
+          roughness: 0.16,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.12
+        }),
+        iris: new THREE.MeshStandardMaterial({
+          color: 0x8a5a24,
+          emissive: 0x5d2f12,
+          emissiveIntensity: 0.18,
+          roughness: 0.22
+        }),
+        pupil: new THREE.MeshStandardMaterial({ color: 0x24140d, roughness: 0.12 }),
+        glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        glintWarm: new THREE.MeshBasicMaterial({ color: 0xfff4c9 }),
+        mouth: new THREE.MeshStandardMaterial({ color: 0x7a351e, roughness: 0.62 })
+      };
+
+      const sphereGeometry = new THREE.SphereGeometry(1, 40, 28);
+
+      function addSphere(parent, material, position, scale, geometry = sphereGeometry) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        mesh.scale.set(...scale);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function addLine(points, material = materials.mouth, radius = 0.018) {
+        const curve = new THREE.CatmullRomCurve3(
+          points.map(([x, y, z]) => new THREE.Vector3(x, y, z))
+        );
+        const line = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 20, radius, 8, false),
+          material
+        );
+        fish.add(line);
+      }
+
+      addSphere(fish, materials.body, [0, 0, -0.05], [0.68, 0.64, 0.96]);
+      addSphere(fish, materials.head, [0, 0.03, 0.52], [0.58, 0.54, 0.62]);
+      addSphere(fish, materials.belly, [0, -0.27, 0.30], [0.48, 0.34, 0.66]);
+
+      const scaleMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xd78a82,
+        roughness: 0.38,
+        clearcoat: 0.34,
+        clearcoatRoughness: 0.25,
+        transparent: true,
+        opacity: 0.48
+      });
+      const scaleGeometry = new THREE.RingGeometry(0.025, 0.036, 12);
+
+      for (let row = 0; row < 9; row += 1) {
+        const y = 0.34 - row * 0.085;
+        const rowWidth = Math.sqrt(Math.max(0, 1 - (y * y) / 0.42));
+        for (let col = -5; col <= 5; col += 1) {
+          if (col === 0 && row > 6) continue;
+          const x = col * 0.075;
+          if (Math.abs(x) > rowWidth * 0.48) continue;
+          const z = 0.87 - row * 0.018 - Math.abs(x) * 0.13;
+          const scale = new THREE.Mesh(scaleGeometry, scaleMaterial);
+          scale.position.set(x + (row % 2) * 0.035, y - 0.03, z);
+          scale.rotation.x = -0.08;
+          fish.add(scale);
+        }
+      }
+
+      const finRayMaterial = new THREE.MeshStandardMaterial({
+        color: 0xc96a67,
+        roughness: 0.58,
+        transparent: true,
+        opacity: 0.78
+      });
+      for (let side of [-1, 1]) {
+        for (let i = 0; i < 5; i += 1) {
+          const rayCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side * 0.48, -0.12, 0.05),
+            new THREE.Vector3(side * (0.68 + i * 0.018), -0.28 - i * 0.025, -0.08),
+            new THREE.Vector3(side * (0.78 + i * 0.026), -0.42 - i * 0.035, -0.16)
+          ]);
+          const ray = new THREE.Mesh(
+            new THREE.TubeGeometry(rayCurve, 10, 0.006, 5, false),
+            finRayMaterial
+          );
+          fish.add(ray);
+        }
+      }
+
+      const stripeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x7f2029,
+        roughness: 0.5,
+        transparent: true,
+        opacity: 0.46
+      });
+      for (let i = -2; i <= 2; i += 1) {
+        const stripeCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(i * 0.085 - 0.05, 0.38, 0.72),
+          new THREE.Vector3(i * 0.11, 0.08, 0.86),
+          new THREE.Vector3(i * 0.09 - 0.02, -0.32, 0.72)
+        ]);
+        const stripe = new THREE.Mesh(
+          new THREE.TubeGeometry(stripeCurve, 18, 0.008, 5, false),
+          stripeMaterial
+        );
+        fish.add(stripe);
+      }
+
+      const tailShape = new THREE.Shape();
+      tailShape.moveTo(0, 0);
+      tailShape.bezierCurveTo(-0.15, 0.13, -0.4, 0.5, -0.53, 0.55);
+      tailShape.bezierCurveTo(-0.49, 0.28, -0.34, 0.1, -0.25, 0);
+      tailShape.bezierCurveTo(-0.35, -0.1, -0.49, -0.28, -0.53, -0.55);
+      tailShape.bezierCurveTo(-0.4, -0.5, -0.15, -0.13, 0, 0);
+      tailShape.closePath();
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0, -0.82);
+      fish.add(tailPivot);
+      const tail = new THREE.Mesh(new THREE.ExtrudeGeometry(tailShape, {
+        depth: 0.12,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.025,
+        bevelThickness: 0.025
+      }), materials.fin);
+      tailPivot.add(tail);
+
+      const dorsalShape = new THREE.Shape();
+      dorsalShape.moveTo(-0.23, 0);
+      dorsalShape.bezierCurveTo(-0.08, 0.09, -0.04, 0.34, 0.13, 0.42);
+      dorsalShape.bezierCurveTo(0.2, 0.2, 0.3, 0.08, 0.35, 0);
+      dorsalShape.closePath();
+      const dorsal = new THREE.Mesh(new THREE.ExtrudeGeometry(dorsalShape, {
+        depth: 0.1,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.02,
+        bevelThickness: 0.02
+      }), materials.fin);
+      dorsal.position.set(-0.13, 0.38, -0.24);
+      fish.add(dorsal);
+
+      const analShape = new THREE.Shape();
+      analShape.moveTo(-0.2, 0);
+      analShape.quadraticCurveTo(-0.08, -0.25, 0.17, -0.28);
+      analShape.quadraticCurveTo(0.2, -0.12, 0.27, 0);
+      analShape.closePath();
+      const analFin = new THREE.Mesh(new THREE.ExtrudeGeometry(analShape, {
+        depth: 0.08,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.015,
+        bevelThickness: 0.015
+      }), materials.fin);
+      analFin.position.set(-0.1, -0.42, -0.3);
+      fish.add(analFin);
+
+      for (const side of [-1, 1]) {
+        const pectoral = addSphere(fish, materials.fin, [side * 0.5, -0.11, 0.02], [0.2, 0.09, 0.35]);
+        pectoral.rotation.set(0.1, side * 0.62, side * -0.28);
+        addLine(
+          [[side * 0.43, 0.13, 0.54], [side * 0.49, 0, 0.51], [side * 0.44, -0.15, 0.52]],
+          materials.gill,
+          0.012
+        );
+      }
+
+      const pupils = [];
+      for (const side of [-1, 1]) {
+        const eye = new THREE.Group();
+        eye.position.set(side * 0.39, 0.18, 0.99);
+        fish.add(eye);
+        addSphere(eye, materials.eyeRim, [0, 0, 0], [0.21, 0.22, 0.13]);
+        addSphere(eye, materials.eye, [0, 0, 0.038], [0.19, 0.20, 0.12]);
+
+        const pupil = new THREE.Group();
+        pupil.position.z = 0.095;
+        eye.add(pupil);
+        addSphere(pupil, materials.iris, [0, 0, 0], [0.112, 0.118, 0.058]);
+        addSphere(pupil, materials.pupil, [0, -0.003, 0.036], [0.078, 0.083, 0.034]);
+        addSphere(pupil, materials.glint, [-0.035, 0.052, 0.062], [0.027, 0.027, 0.015]);
+        addSphere(pupil, materials.glintWarm, [0.034, -0.031, 0.062], [0.011, 0.011, 0.008]);
+        pupils.push(pupil);
+      }
+
+      const mouth = new THREE.Group();
+      mouth.position.set(0, -0.22, 1.04);
+      fish.add(mouth);
+      const mouthInterior = addSphere(
+        mouth,
+        materials.mouth,
+        [0, -0.008, 0.012],
+        [0.082, 0.001, 0.018]
+      );
+
+      function addMouthCurve(points, material, radius) {
+        const curve = new THREE.CatmullRomCurve3(
+          points.map(([x, y, z]) => new THREE.Vector3(x, y, z))
+        );
+        const line = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 16, radius, 8, false),
+          material
+        );
+        mouth.add(line);
+        return line;
+      }
+
+      addMouthCurve(
+        [[-0.12, 0.025, 0.018], [0, -0.035, 0.03], [0.12, 0.025, 0.018]],
+        materials.mouth,
+        0.012
+      );
+      const lowerLip = addMouthCurve(
+        [[-0.11, 0.012, 0.018], [0, -0.055, 0.03], [0.11, 0.012, 0.018]],
+        materials.head,
+        0.011
+      );
+
+      const bubbleMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xa9edf1,
+        emissive: 0x277b83,
+        emissiveIntensity: 0.22,
+        roughness: 0.12,
+        metalness: 0.02,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false,
+        depthTest: false
+      });
+      const bubbleHighlightMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        depthTest: false
+      });
+      const bubble = new THREE.Group();
+      bubble.visible = false;
+      fish.add(bubble);
+      addSphere(bubble, bubbleMaterial, [0, 0, 0], [1, 1, 1], new THREE.SphereGeometry(1, 28, 20));
+      addSphere(
+        bubble,
+        bubbleHighlightMaterial,
+        [-0.28, 0.34, 0.84],
+        [0.15, 0.22, 0.08],
+        new THREE.SphereGeometry(1, 16, 12)
+      );
+
+      const snoutHitArea = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 16, 12),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      snoutHitArea.position.set(0, -0.22, 1.04);
+      snoutHitArea.scale.set(0.2, 0.14, 0.13);
+      fish.add(snoutHitArea);
+
+      const pointer = { x: 0, y: 0 };
+      const head = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+      const eyes = { x: 0, y: 0, vx: 0, vy: 0 };
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      let pointerActive = false;
+      let mouthOpening = 0;
+      let mouthVelocity = 0;
+      let bubbleAge = 0;
+      let snoutWasHovered = false;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let previousTime = 0;
+
+      function trackPointer(event) {
+        const bounds = sceneElement.getBoundingClientRect();
+        const insideScene = event.clientX >= bounds.left
+          && event.clientX <= bounds.right
+          && event.clientY >= bounds.top
+          && event.clientY <= bounds.bottom;
+
+        if (!insideScene) {
+          pointer.x = 0;
+          pointer.y = 0;
+          pointerActive = false;
+          return;
+        }
+
+        pointer.x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+        pointer.y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+        pointerActive = event.pointerType !== "touch";
+      }
+
+      function resetPointer() {
+        pointer.x = 0;
+        pointer.y = 0;
+        pointerActive = false;
+      }
+
+      function spring(value, velocity, target, stiffness, damping, delta) {
+        const acceleration = (target - value) * stiffness - velocity * damping;
+        const nextVelocity = velocity + acceleration * delta;
+        return [value + nextVelocity * delta, nextVelocity];
+      }
+
+      function resize() {
+        const width = sceneElement.clientWidth;
+        const height = sceneElement.clientHeight;
+        camera.aspect = width / height;
+        camera.position.z = window.innerWidth < 600 ? 8.2 : 7.3;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      }
+
+      function animate(time) {
+        const delta = Math.min((time - (previousTime || time)) / 1000, 0.032);
+        previousTime = time;
+
+        const targetX = -pointer.y * 0.22;
+        const targetY = pointer.x * 0.3;
+        const targetZ = pointer.x * -pointer.y * 0.12;
+
+        if (reduceMotion) {
+          head.x = targetX;
+          head.y = targetY;
+          head.z = targetZ;
+          eyes.x = pointer.x * 0.075;
+          eyes.y = -pointer.y * 0.085;
+        } else {
+          [eyes.x, eyes.vx] = spring(eyes.x, eyes.vx, pointer.x * 0.075, 250, 28, delta);
+          [eyes.y, eyes.vy] = spring(eyes.y, eyes.vy, -pointer.y * 0.085, 250, 28, delta);
+          [head.x, head.vx] = spring(head.x, head.vx, targetX, 65, 15, delta);
+          [head.y, head.vy] = spring(head.y, head.vy, targetY, 65, 15, delta);
+          [head.z, head.vz] = spring(head.z, head.vz, targetZ, 65, 15, delta);
+        }
+
+        if (reduceMotion) {
+          fish.position.y = -0.02;
+          fish.rotation.set(head.x, head.y, head.z);
+          tailPivot.rotation.y = 0;
+        } else {
+          fish.position.y = -0.02 + Math.sin(time * 0.0018) * 0.045;
+          fish.rotation.set(
+            head.x,
+            head.y + Math.sin(time * 0.0015) * 0.1,
+            head.z + Math.sin(time * 0.002) * 0.025
+          );
+          tailPivot.rotation.y = Math.sin(time * 0.006) * 0.22;
+        }
+        pointerNdc.set(pointer.x, -pointer.y);
+        raycaster.setFromCamera(pointerNdc, camera);
+        const snoutHovered = pointerActive && raycaster.intersectObject(snoutHitArea).length > 0;
+
+        if (reduceMotion) {
+          mouthOpening = snoutHovered ? 1 : 0;
+        } else {
+          [mouthOpening, mouthVelocity] = spring(
+            mouthOpening,
+            mouthVelocity,
+            snoutHovered ? 1 : 0,
+            90,
+            18,
+            delta
+          );
+        }
+
+        mouthInterior.scale.y = Math.max(mouthOpening * 0.035, 0.001);
+        lowerLip.position.y = -mouthOpening * 0.045;
+        mouth.position.z = 1.04 + mouthOpening * 0.012;
+
+        if (snoutHovered && !snoutWasHovered) {
+          bubble.visible = true;
+          bubbleAge = 0;
+          bubble.position.set(0, -0.22, mouth.position.z + 0.14);
+          bubble.scale.setScalar(0.06);
+          bubbleMaterial.opacity = 0.82;
+          bubbleHighlightMaterial.opacity = 0.9;
+        }
+        snoutWasHovered = snoutHovered;
+
+        if (bubble.visible) {
+          bubbleAge += delta;
+
+          if (reduceMotion) {
+            bubble.position.y = -0.02;
+            bubble.scale.setScalar(0.075);
+            if (!snoutHovered) bubble.visible = false;
+          } else {
+            const duration = 3;
+            const progress = Math.min(bubbleAge / duration, 1);
+            const fadeProgress = Math.max(0, Math.min((progress - 0.58) / 0.42, 1));
+            const fade = 1 - fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
+
+            bubble.position.x = Math.sin(progress * Math.PI * 1.6) * 0.035;
+            bubble.position.y = -0.22 + progress * 0.68;
+            bubble.position.z = mouth.position.z + 0.14 + progress * 0.035;
+            bubble.scale.setScalar(0.06 + progress * 0.06);
+            bubbleMaterial.opacity = 0.82 * fade;
+            bubbleHighlightMaterial.opacity = 0.9 * fade;
+
+            if (progress >= 1) bubble.visible = false;
+          }
+        }
+
+        for (const pupil of pupils) {
+          pupil.position.x = eyes.x;
+          pupil.position.y = eyes.y;
+        }
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("pointermove", trackPointer, { passive: true });
+      window.addEventListener("pointerleave", resetPointer);
+      window.addEventListener("resize", resize);
+      resize();
+      status.remove();
+      requestAnimationFrame(animate);
+    } catch (error) {
+      status.textContent = "Impossibile caricare la scena 3D. Controlla la connessione e riprova.";
+      throw error;
+    }
+  </script>
+</body>
+</html>
